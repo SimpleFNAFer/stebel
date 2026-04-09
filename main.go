@@ -7,14 +7,12 @@ import (
 
 const (
 	defaultContainer = "test/container.bmp"
-	// defaultDWM            = "test/dwm.png"
-	defaultDWM            = "test/dwm.txt"
-	gridImgPath           = "test/blocks.bmp"
-	contFilledGridPath    = "test/cont_blocks.bmp"
+	defaultDWM       = "test/dwm.png"
+	// defaultDWM            = "test/dwm.txt"
 	contFilledOverlayPath = "test/cont_overlay.bmp"
 	contFilledPath        = "test/cont_filled.bmp"
-	// dwmGotPath            = "test/dwm_got.png"
-	dwmGotPath = "test/dwm_got.txt"
+	dwmGotPath            = "test/dwm_got.png"
+	// dwmGotPath = "test/dwm_got.txt"
 
 	keyPath = "test/key.bin"
 )
@@ -26,25 +24,19 @@ func main() {
 	cont := ReadBMP(defaultContainer)
 	dwm := ReadDWM(defaultDWM)
 
-	blocks, _ := SplitImageIntoBlocks(cont, dwm)
-
-	gridImg := DrawBlockGridExpanded(cont, blocks)
-	SaveImg(gridImg, gridImgPath)
+	blocks, _ := Blocks(cont, dwm)
+	fmt.Printf("Кол-во блоков: %d\n\n", len(blocks))
 
 	SortBlocks(cont, blocks)
 
-	fmt.Println("blocks sorted")
-
-	contFilled, keyBlocks, err := WriteDWMToContainer(cont, dwm, blocks)
+	contFilled, keyBlocks, mutated, err := WriteDWMToContainer(cont, dwm, blocks)
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Println("container filled")
+	fmt.Printf("Контейнер заполнен, блоков изменено: %d\n", len(mutated))
 
-	contFilledGrid := DrawBlockGridExpanded(contFilled, keyBlocks)
-	contFilledOverlay := OverlayBlocks(contFilled, keyBlocks)
-	SaveImg(contFilledGrid, contFilledGridPath)
+	contFilledOverlay := OverlayBlocks(contFilled, keyBlocks, mutated)
 	SaveImg(contFilledOverlay, contFilledOverlayPath)
 	SaveImg(contFilled, contFilledPath)
 
@@ -56,4 +48,6 @@ func main() {
 	dwmGot, _ := ReadDWMFromContainer(contFilledFS, keyFS)
 
 	os.WriteFile(dwmGotPath, dwmGot, 0644)
+
+	CheckContainerMetrics(defaultContainer, contFilledPath)
 }
